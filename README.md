@@ -25,6 +25,7 @@ Benutzer können sich registrieren, einloggen, E-Mails an andere Benutzer schick
 - [Sicherheitsmaßnahmen](#sicherheitsmaßnahmen)
 - [Threat Model](#threat-model)
 - [Datenbank](#datenbank)
+- [Tests](#tests)
 - [Projektstruktur](#projektstruktur)
 - [Hinweise für Tester](#hinweise-für-tester)
 
@@ -50,7 +51,7 @@ cp .env.example .env
 docker compose up -d --build
 ```
 
-Danach im Browser **http://localhost:8080** öffnen. Am einfachsten zwei Benutzer registrieren, mit dem einen eine E-Mail an den anderen schicken und sich dann mit dem zweiten einloggen.
+Danach im Browser **http://localhost:8080** öffnen (anderer Port: `WEB_PORT` in der `.env`). Am einfachsten zwei Benutzer registrieren, mit dem einen eine E-Mail an den anderen schicken und sich dann mit dem zweiten einloggen.
 
 ```bash
 docker compose logs -f web    # Logs ansehen
@@ -80,9 +81,9 @@ flowchart LR
 | **SQL Injection** | ausschließlich PDO Prepared Statements, DB-Fehler werden nicht an den Client ausgegeben |
 | **XSS** | konsequentes `htmlspecialchars()` bei jeder Ausgabe (auch Benutzername/E-Mail), strikte **Content-Security-Policy** (`script-src 'self'`, kein Inline-JS) |
 | **CSRF** | CSRF-Token auf Login, Registrierung, Logout und E-Mail-Versand – Pflicht, nicht optional; Cookies mit `SameSite=Strict` |
-| **Broken Authentication** | `password_hash()` / `password_verify()`, automatisches Rehashing, Session-ID-Regeneration nach Login, Strict Session Mode, konstante Laufzeit auch bei unbekannten Benutzern (keine User-Enumeration über Timing) |
+| **Broken Authentication** | `password_hash()` / `password_verify()`, automatisches Rehashing, Session-ID-Regeneration nach Login, Strict Session Mode, gleiche Laufzeit für bekannte und unbekannte Benutzer (Prüfung gegen einen festen Dummy-Hash, keine User-Enumeration über Timing) |
 | **Brute Force** | Fehlversuche in der Datenbank pro Benutzername **und** IP gezählt (nicht in der Session umgehbar); kein öffentlicher Reset-Endpoint |
-| **Broken Access Control** | Downloads nur eingeloggt und nur für Sender/Empfänger; fremde Anhänge liefern dieselbe Antwort wie nicht existierende |
+| **Broken Access Control** | Downloads nur eingeloggt und nur für Sender/Empfänger; fremde Anhänge liefern dieselbe Antwort wie nicht existierende; interne Skripte in `db_queries/` per `.htaccess` gesperrt (nur Login und Registrierung direkt erreichbar), Empfängerliste nur nach Login |
 | **Unsichere Uploads** | MIME-Prüfung per `finfo` **und** Abgleich mit der Dateiendung, Größen- und Anzahl-Limit, bereinigte Dateinamen, zufällige Speichernamen, SHA-256, Speicherung außerhalb des Webroots, `.htaccess` mit `Require all denied` und PHP-Engine aus |
 | **Unsichere Downloads** | sichere `Content-Disposition` (UTF-8-Dateiname), `X-Content-Type-Options: nosniff`, restriktive CSP mit Sandbox (außer für PDF-Vorschau) |
 | **Clickjacking & Header** | `X-Frame-Options: DENY`, `frame-ancestors 'none'`, `Referrer-Policy`, `Permissions-Policy` |
@@ -147,6 +148,17 @@ erDiagram
 
 Schema: [`database/init.sql`](database/init.sql)
 
+## Tests
+
+[`tests/smoke.sh`](tests/smoke.sh) prüft die Schutzmaßnahmen gegen eine laufende Instanz: Header und Cookie-Flags, gesperrte Pfade, CSRF, Escaping, Upload-Prüfung, Download-Berechtigung, Logout und Brute-Force-Sperre. Die CI startet dafür den kompletten Stack.
+
+```bash
+docker compose up -d --build
+bash tests/smoke.sh http://127.0.0.1:8080
+```
+
+Der Test legt Benutzer mit Zufallsnamen an und löst die Login-Sperre aus. Danach ist der Login von dieser IP für 2 Minuten gesperrt.
+
 ## Projektstruktur
 
 ```text
@@ -155,6 +167,7 @@ Schema: [`database/init.sql`](database/init.sql)
 ├── php.ini                  gehärtete PHP-Einstellungen
 ├── .env.example             Vorlage für Zugangsdaten
 ├── database/init.sql        Datenbankschema
+├── tests/smoke.sh           Sicherheits-Smoke-Test gegen den laufenden Stack
 ├── src/
 │   ├── index.php            Startseite / Posteingang
 │   ├── login.php, signUp.php, logout.php
@@ -172,5 +185,10 @@ Schema: [`database/init.sql`](database/init.sql)
 - Die Anwendung startet mit leerer Datenbank – bitte selbst Benutzer registrieren.
 - Die Gruppe, die das Projekt testet, darf den gesamten Quellcode verwenden (White-Box-Test).
 - Gefundene Schwachstellen bitte mit Schritten zur Reproduktion dokumentieren.
+- Bekannte Grenzen, bewusst in Kauf genommen:
+  - Die Login-Sperre zählt pro Benutzername. Wer einen Namen kennt, kann dieses Konto mit 5 falschen Versuchen für 2 Minuten sperren.
+  - Die Registrierung hat kein eigenes Rate-Limit.
+  - Benutzernamen sind für eingeloggte Benutzer sichtbar (Empfängerliste beim Verfassen).
+  - Ohne HTTPS-Proxy wird das Session-Cookie ohne `Secure`-Flag gesetzt.
 
 Viel Spaß beim Hacken! 🛡️
