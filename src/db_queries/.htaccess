@@ -1,0 +1,6 @@
+# Interne Skripte (DB-Verbindung, Abfragen) sind nur per include nutzbar.
+# Direkt aufrufbar sind ausschließlich die beiden Formular-Endpunkte.
+Require all denied
+<FilesMatch "^(loginUser|signUpUser)\.php$">
+    Require all granted
+</FilesMatch>
