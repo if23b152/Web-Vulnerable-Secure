@@ -25,6 +25,7 @@ Benutzer können sich registrieren, einloggen, E-Mails an andere Benutzer schick
 - [Sicherheitsmaßnahmen](#sicherheitsmaßnahmen)
 - [Threat Model](#threat-model)
 - [Datenbank](#datenbank)
+- [Hacking-Lab](#hacking-lab)
 - [Tests](#tests)
 - [Projektstruktur](#projektstruktur)
 - [Hinweise für Tester](#hinweise-für-tester)
@@ -148,9 +149,27 @@ erDiagram
 
 Schema: [`database/init.sql`](database/init.sql)
 
+## Hacking-Lab
+
+Neben der abgesicherten App gibt es ein Übungs-Lab mit **absichtlich verwundbaren** Leveln. Jedes Level versteckt eine Flag (`FLAG{…}`), die man nur über die Lücke bekommt. Die Level werden schwerer.
+
+```bash
+docker compose --profile lab up -d --build lab
+```
+
+Danach **http://localhost:8088** öffnen (anderer Port: `LAB_PORT` in der `.env`).
+
+| Level | Name | Schwierigkeit |
+|---|---|---|
+| 1 | Das Notizbrett | leicht |
+
+- Das Lab läuft in einem eigenen Container ohne Zugriff auf Datenbank und Uploads der App und ist nur an `127.0.0.1` gebunden. **Nie öffentlich erreichbar machen.**
+- Jedes Level hat eine eigene Datenbank mit zufälliger Flag. Die Flags stehen in keiner Datei, ein neuer Container erzeugt neue.
+- Tipps und Lösung sind in jedem Level aufklappbar. [`tests/lab.sh`](tests/lab.sh) enthält ebenfalls die Lösungen.
+
 ## Tests
 
-[`tests/smoke.sh`](tests/smoke.sh) prüft die Schutzmaßnahmen gegen eine laufende Instanz: Header und Cookie-Flags, gesperrte Pfade, CSRF, Escaping, Upload-Prüfung, Download-Berechtigung, Logout und Brute-Force-Sperre. Die CI startet dafür den kompletten Stack.
+[`tests/smoke.sh`](tests/smoke.sh) prüft die Schutzmaßnahmen gegen eine laufende Instanz: Header und Cookie-Flags, gesperrte Pfade, CSRF, Escaping, Upload-Prüfung, Download-Berechtigung, Logout und Brute-Force-Sperre. Die CI startet dafür den kompletten Stack. Zusätzlich prüft [`tests/lab.sh`](tests/lab.sh), dass jedes Lab-Level lösbar ist, die gewollten Lücken also noch existieren.
 
 ```bash
 docker compose up -d --build
@@ -168,6 +187,8 @@ Der Test legt Benutzer mit Zufallsnamen an und löst die Login-Sperre aus. Danac
 ├── .env.example             Vorlage für Zugangsdaten
 ├── database/init.sql        Datenbankschema
 ├── tests/smoke.sh           Sicherheits-Smoke-Test gegen den laufenden Stack
+├── tests/lab.sh             prüft, dass die Lab-Level lösbar sind (enthält Lösungen)
+├── labs/                    Hacking-Lab: absichtlich verwundbare Level (eigener Container)
 ├── src/
 │   ├── index.php            Startseite / Posteingang
 │   ├── login.php, signUp.php, logout.php
