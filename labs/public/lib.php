@@ -1,0 +1,86 @@
+<?php
+// Gemeinsame Funktionen des Labs: Datenbanken, Flags, Fortschritt, Layout.
+// Dieser Teil ist NICHT Teil der Übung und soll selbst keine Lücken enthalten.
+
+session_start();
+
+const LAB_DIR = '/var/lab';
+
+// Alle Level. Neue Level hier eintragen und in lab_seed() ihre Daten anlegen.
+const LEVELS = [
+    1 => [
+        'title'      => 'Das Notizbrett',
+        'path'       => '/level1/',
+        'difficulty' => 'leicht',
+        'goal'       => 'Lies die privaten Notizen des Benutzers admin.',
+    ],
+];
+
+// Jedes Level hat eine eigene SQLite-Datei. So kann eine Lücke in einem Level
+// nicht die Flags der anderen Level verraten.
+function lab_db(int $level): PDO {
+    static $pdo = [];
+    if (isset($pdo[$level])) {
+        return $pdo[$level];
+    }
+    $file  = LAB_DIR . "/level{$level}.sqlite";
+    $fresh = !is_file($file);
+    $db = new PDO('sqlite:' . $file);
+    $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    $db->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
+    if ($fresh) {
+        $db->exec('CREATE TABLE flag (value TEXT NOT NULL)');
+        // Zufällige Flag pro Container – steht in keiner Datei des Repositorys
+        $db->prepare('INSERT INTO flag (value) VALUES (?)')
+           ->execute(['FLAG{' . bin2hex(random_bytes(10)) . '}']);
+        lab_seed($level, $db);
+    }
+    return $pdo[$level] = $db;
+}
+
+function lab_seed(int $level, PDO $db): void {
+    switch ($level) {
+        case 1:
+            $db->exec('CREATE TABLE users (id INTEGER PRIMARY KEY, username TEXT UNIQUE, password TEXT)');
+            $db->exec('CREATE TABLE notes (id INTEGER PRIMARY KEY, user_id INTEGER, text TEXT)');
+            $u = $db->prepare('INSERT INTO users (id, username, password) VALUES (?, ?, ?)');
+            $u->execute([1, 'admin', bin2hex(random_bytes(16))]); // nicht erratbar
+            $u->execute([2, 'gast', 'gast']);
+            $n = $db->prepare('INSERT INTO notes (user_id, text) VALUES (?, ?)');
+            $n->execute([1, 'Server-Wartung am Freitag nicht vergessen.']);
+            $n->execute([1, 'Geheimer Schlüssel: ' . lab_flag(1, $db)]);
+            $n->execute([2, 'Willkommen! Als Gast siehst du nur deine eigenen Notizen.']);
+            break;
+    }
+}
+
+function lab_flag(int $level, ?PDO $db = null): string {
+    return (string)($db ?? lab_db($level))->query('SELECT value FROM flag')->fetchColumn();
+}
+
+function lab_solved(int $level): bool {
+    return !empty($_SESSION['solved'][$level]);
+}
+
+function lab_check_flag(int $level, string $input): bool {
+    $ok = isset(LEVELS[$level]) && hash_equals(lab_flag($level), trim($input));
+    if ($ok) {
+        $_SESSION['solved'][$level] = true;
+    }
+    return $ok;
+}
+
+function h($v): string {
+    return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
+}
+
+function lab_header(string $title): void {
+    echo '<!DOCTYPE html><html lang="de"><head><meta charset="utf-8">'
+       . '<meta name="viewport" content="width=device-width,initial-scale=1">'
+       . '<title>' . h($title) . ' – Hacking-Lab</title><link rel="stylesheet" href="/lab.css"></head><body>'
+       . '<header><a href="/">Hacking-Lab</a><span class="warn">absichtlich verwundbar – nur lokal</span></header><main>';
+}
+
+function lab_footer(): void {
+    echo '</main></body></html>';
+}

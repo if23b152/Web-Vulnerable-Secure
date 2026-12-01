@@ -38,6 +38,17 @@ services:
       retries: 10
     restart: unless-stopped
 
+  # Übungs-Lab mit ABSICHTLICH verwundbaren Leveln (labs/).
+  # Startet nur mit: docker compose --profile lab up -d --build
+  # Eigener Container ohne Zugriff auf die Datenbank oder die Uploads der App.
+  lab:
+    profiles: ["lab"]
+    build: ./labs
+    container_name: websec_lab
+    ports:
+      - "127.0.0.1:${LAB_PORT:-8088}:80"   # nie öffentlich freigeben
+    restart: "no"
+
 volumes:
   db_data:
   uploads_data:
