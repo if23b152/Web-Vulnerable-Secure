@@ -1,6 +1,5 @@
 <?php
-require 'cookies.php';
-require './db_queries/db.php';
+require_once __DIR__ . '/cookies.php';
 
 $flash = $_SESSION['flash'] ?? null;
 unset($_SESSION['flash']);
@@ -59,7 +58,7 @@ if (is_array($flash)) {
   <?php endif;?>
 
   <?php
-      include 'emails.php';
+      include __DIR__ . '/emails.php';
   ?>
 
 

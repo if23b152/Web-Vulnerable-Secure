@@ -1,10 +1,7 @@
 <?php
-include 'cookies.php';
-
-require __DIR__ . '/db_queries/db.php';
-require __DIR__ . '/db_queries/GET_Emails_from_User.php'; 
-
-$emails = $_SESSION['emails'] ?? [];
+require_once __DIR__ . '/cookies.php';
+require_once __DIR__ . '/db_queries/GET_Emails_from_User.php'; // setzt $emails und $conn
+unset($_SESSION['emails']); // Altlast früherer Versionen aus bestehenden Sessions entfernen
 
 $attachmentsByEmail = [];
 
