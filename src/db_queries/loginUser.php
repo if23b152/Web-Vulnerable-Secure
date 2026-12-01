@@ -4,6 +4,8 @@ require 'db.php';
 
 const MAX_ATTEMPTS   = 5;
 const LOCK_SECONDS   = 120;
+// bcrypt-Hash eines Zufallspassworts mit denselben Kosten wie PASSWORD_DEFAULT (PHP 8.2: 10)
+const DUMMY_HASH     = '$2y$10$rabiYCSA9vaFSrfNedZ1.OHZ5SWS//xSp1IDtqHy5NISxfKYmaXAa';
 
 function login_fail(string $text): void {
     $_SESSION['flash'] = ['type' => 'error', 'text' => $text];
@@ -31,13 +33,9 @@ if ($username === '' || $password === '') {
 try {
     // Fehlversuche werden serverseitig pro Benutzername UND pro IP gezählt.
     // (Vorher in der Session -> durch Löschen des Cookies trivial umgehbar.)
-    $conn->exec("CREATE TABLE IF NOT EXISTS login_attempts (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        username VARCHAR(100) NOT NULL,
-        ip VARCHAR(45) NOT NULL,
-        attempted_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-        INDEX (username), INDEX (ip), INDEX (attempted_at)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    // Tabelle kommt aus database/init.sql. Abgelaufene Einträge werden entfernt,
+    // damit die Tabelle nicht unbegrenzt wächst.
+    $conn->exec('DELETE FROM login_attempts WHERE attempted_at < (NOW() - INTERVAL 1 DAY)');
 
     $cnt = $conn->prepare('SELECT COUNT(*) AS c, TIMESTAMPDIFF(SECOND, MAX(attempted_at), NOW()) AS since_last
                            FROM login_attempts
@@ -55,8 +53,10 @@ try {
     $stmt->execute([':u' => $username]);
     $row = $stmt->fetch(PDO::FETCH_ASSOC);
 
-    // Auch bei unbekanntem User einen Hash prüfen -> kein Timing-Unterschied (User Enumeration)
-    $hash = $row['password'] ?? password_hash('dummy-password-for-timing', PASSWORD_DEFAULT);
+    // Auch bei unbekanntem User genau einen Hash prüfen -> kein Timing-Unterschied (User Enumeration).
+    // Fester Hash statt password_hash() zur Laufzeit: das wäre eine zweite teure Operation
+    // und machte unbekannte Benutzer messbar langsamer.
+    $hash = $row['password'] ?? DUMMY_HASH;
     $ok   = password_verify($password, $hash) && $row;
 
     if ($ok) {
