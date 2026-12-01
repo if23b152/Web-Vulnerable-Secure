@@ -3,7 +3,7 @@ services:
     build: .
     container_name: websec_web
     ports:
-      - "127.0.0.1:8080:80"             # nur lokal erreichbar
+      - "127.0.0.1:${WEB_PORT:-8080}:80"   # nur lokal erreichbar, Port per .env änderbar
     environment:
       DB_HOST: ${DB_HOST}
       DB_NAME: ${DB_NAME}
