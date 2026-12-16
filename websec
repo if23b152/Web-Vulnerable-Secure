@@ -1,0 +1,238 @@
+#!/usr/bin/env bash
+# websec – Hacking-Lab und SecureMail-App aus dem Terminal.
+#
+#   websec                 Menü: Level aussuchen, Flags prüfen, Lab starten/stoppen
+#   websec list            alle Level mit Fortschritt
+#   websec start [LEVEL]   Lab starten und (optional) ein Level im Browser öffnen
+#   websec check LEVEL FLAG
+#   websec app             SecureMail-App starten
+#   websec status | reset | stop | --version | --help
+#
+# WEBSEC_NO_BROWSER=1 öffnet keinen Browser, sondern zeigt nur die Adresse.
+set -euo pipefail
+
+HERE=$(cd "$(dirname "$0")" && pwd)
+APP_HOME=${WEBSEC_HOME:-$HERE}
+STATE_DIR=${XDG_DATA_HOME:-$HOME/.local/share}/websec
+SOLVED_FILE=$STATE_DIR/solved
+LEVELS_FILE=$APP_HOME/labs/public/levels.txt
+VERSION=$(cat "$APP_HOME/VERSION" 2>/dev/null || echo dev)
+
+if [ -t 1 ]; then
+    B=$'\e[1m' D=$'\e[2m' G=$'\e[32m' R=$'\e[31m' Y=$'\e[33m' C=$'\e[36m' N=$'\e[0m'
+else
+    B='' D='' G='' R='' Y='' C='' N=''
+fi
+
+say()  { printf '%s\n' "$*"; }
+die()  { printf '%s\n' "${R}$*${N}" >&2; exit 1; }
+
+# --- Konfiguration -------------------------------------------------------------
+
+env_value() { # NAME DEFAULT – Wert aus der .env, sonst Standard
+    local v=""
+    [ -f "$APP_HOME/.env" ] && v=$(sed -n "s/^$1=//p" "$APP_HOME/.env" | tail -1 | tr -d '\r')
+    printf '%s' "${v:-$2}"
+}
+
+random_secret() { od -An -N18 -tx1 /dev/urandom | tr -d ' \n'; }
+
+# Legt beim ersten Start eine .env mit zufälligen Datenbank-Passwörtern an.
+ensure_env() {
+    [ -f "$APP_HOME/.env" ] && return
+    local tmp
+    tmp=$(mktemp)
+    sed -e "s/^DB_PASS=.*/DB_PASS=$(random_secret)/" \
+        -e "s/^MYSQL_ROOT_PASSWORD=.*/MYSQL_ROOT_PASSWORD=$(random_secret)/" \
+        "$APP_HOME/.env.example" > "$tmp"
+    mv "$tmp" "$APP_HOME/.env"
+    chmod 600 "$APP_HOME/.env"
+}
+
+lab_url() { printf 'http://127.0.0.1:%s' "$(env_value LAB_PORT 8088)"; }
+app_url() { printf 'http://127.0.0.1:%s' "$(env_value WEB_PORT 8080)"; }
+
+# --- Docker --------------------------------------------------------------------
+
+need_docker() {
+    command -v docker >/dev/null 2>&1 || die "Docker fehlt – https://docs.docker.com/get-docker/"
+    docker compose version >/dev/null 2>&1 || die "Docker Compose fehlt (Paket docker-compose-plugin)."
+    docker info >/dev/null 2>&1 || die "Docker läuft nicht oder du darfst es nicht nutzen (Docker Desktop starten bzw. Benutzer in die Gruppe docker)."
+}
+
+compose() {
+    (cd "$APP_HOME" && docker compose --profile lab "$@")
+}
+
+http_ok() { [ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 3 "$1" || true)" = 200 ]; }
+
+wait_for() { # URL NAME
+    local i
+    for i in $(seq 1 60); do
+        http_ok "$1" && return 0
+        sleep 1
+    done
+    die "$2 antwortet nicht unter $1 – Logs: (cd \"$APP_HOME\" && docker compose --profile lab logs)"
+}
+
+lab_running() { http_ok "$(lab_url)/levels.txt"; }
+app_running() { http_ok "$(app_url)/"; }
+
+start_lab() {
+    lab_running && return
+    need_docker
+    ensure_env
+    say "${D}Lab wird gestartet (beim ersten Mal wird das Image gebaut)…${N}"
+    compose up -d --build lab >/dev/null 2>&1 || compose up -d --build lab
+    wait_for "$(lab_url)/levels.txt" "Das Lab"
+}
+
+open_url() {
+    if [ "${WEBSEC_NO_BROWSER:-}" = 1 ]; then
+        return
+    fi
+    if command -v xdg-open >/dev/null 2>&1 && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
+        xdg-open "$1" >/dev/null 2>&1 &
+    elif command -v wslview >/dev/null 2>&1; then
+        wslview "$1" >/dev/null 2>&1 &
+    elif command -v open >/dev/null 2>&1 && [ "$(uname)" = Darwin ]; then
+        open "$1"
+    elif command -v cmd.exe >/dev/null 2>&1; then
+        MSYS_NO_PATHCONV=1 cmd.exe /c start "" "$1" >/dev/null 2>&1
+    fi
+}
+
+# --- Level und Fortschritt -----------------------------------------------------
+
+# Gibt "Nummer|Titel|Schwierigkeit|Pfad|Ziel" pro Level aus.
+levels() { tr -d '\r' < "$LEVELS_FILE" | grep -v '^#' | grep -v '^$'; }
+
+level_field() { # LEVEL FELD(2..5)
+    levels | awk -F'|' -v n="$1" -v f="$2" '$1 == n { print $f }'
+}
+
+is_level() { [[ "$1" =~ ^[0-9]+$ ]] && [ -n "$(level_field "$1" 1)" ]; }
+
+is_solved() { [ -f "$SOLVED_FILE" ] && grep -qx "$1" "$SOLVED_FILE"; }
+
+mark_solved() {
+    mkdir -p "$STATE_DIR"
+    is_solved "$1" || echo "$1" >> "$SOLVED_FILE"
+}
+
+list_levels() {
+    local n title diff path goal mark
+    while IFS='|' read -r n title diff path goal; do
+        if is_solved "$n"; then mark="${G}✓ gelöst${N}"; else mark=""; fi
+        printf '  %s%2s)%s %-24s %s%-7s%s %s\n' "$B" "$n" "$N" "$title" "$D" "$diff" "$N" "$mark"
+    done < <(levels)
+}
+
+open_level() {
+    local n=$1
+    is_level "$n" || die "Level $n gibt es nicht."
+    start_lab
+    local url
+    url="$(lab_url)$(level_field "$n" 4)"
+    say ""
+    say "${B}Level $n: $(level_field "$n" 2)${N} ${D}($(level_field "$n" 3))${N}"
+    say "Ziel:    $(level_field "$n" 5)"
+    say "Adresse: ${C}$url${N}"
+    say "${D}Tipps stehen unten auf der Seite. Flag gefunden? → websec check $n 'FLAG{…}'${N}"
+    open_url "$url"
+}
+
+check_flag() {
+    local n=$1 flag=$2
+    is_level "$n" || die "Level $n gibt es nicht."
+    lab_running || die "Das Lab läuft nicht – erst ein Level starten."
+    if curl -s --max-time 5 --data-urlencode "level=$n" --data-urlencode "flag=$flag" "$(lab_url)/" | grep -q "Level $n gelöst"; then
+        mark_solved "$n"
+        say "${G}Richtig – Level $n gelöst!${N}"
+    else
+        say "${R}Diese Flag stimmt nicht.${N}"
+        return 1
+    fi
+}
+
+status() {
+    if lab_running; then say "Lab:       ${G}läuft${N}  $(lab_url)"; else say "Lab:       ${D}gestoppt${N}"; fi
+    if app_running; then say "SecureMail: ${G}läuft${N}  $(app_url)"; else say "SecureMail: ${D}gestoppt${N}"; fi
+    local total solved=0
+    total=$(levels | wc -l | tr -d ' ')
+    [ -f "$SOLVED_FILE" ] && solved=$(levels | cut -d'|' -f1 | grep -cxFf "$SOLVED_FILE" || true)
+    say "Gelöst:    $solved von $total Leveln"
+}
+
+start_app() {
+    need_docker
+    ensure_env
+    if ! app_running; then
+        say "${D}SecureMail-App wird gestartet…${N}"
+        compose up -d --build web db >/dev/null 2>&1 || compose up -d --build web db
+        wait_for "$(app_url)/" "Die SecureMail-App"
+    fi
+    say "SecureMail-App: ${C}$(app_url)${N}  ${D}(zwei Benutzer registrieren und sich gegenseitig schreiben)${N}"
+    open_url "$(app_url)"
+}
+
+reset_lab() {
+    need_docker
+    compose rm -sf lab >/dev/null 2>&1 || true
+    say "Lab zurückgesetzt – beim nächsten Start gibt es neue Flags. Dein Fortschritt bleibt."
+}
+
+stop_all() {
+    need_docker
+    compose stop >/dev/null 2>&1 || true
+    say "Lab und SecureMail-App gestoppt."
+}
+
+# --- Menü ----------------------------------------------------------------------
+
+menu() {
+    local choice n flag max
+    max=$(levels | tail -1 | cut -d'|' -f1)
+    while true; do
+        say ""
+        say "${B}WebSec Hacking-Lab${N} ${D}$VERSION – absichtlich verwundbar, nur lokal${N}"
+        say ""
+        list_levels
+        say ""
+        if lab_running; then say "  ${D}Lab läuft auf $(lab_url)${N}"; fi
+        say "  ${Y}1-$max${N} Level öffnen   ${Y}f${N} Flag prüfen   ${Y}a${N} SecureMail-App   ${Y}r${N} neue Flags   ${Y}s${N} stoppen   ${Y}q${N} beenden"
+        printf '> '
+        read -r choice || { say ""; return; }
+        case "$choice" in
+            q|Q|"") return ;;
+            f|F)
+                printf 'Level: ';  read -r n || return
+                printf 'Flag:  ';  read -r flag || return
+                check_flag "$n" "$flag" || true ;;
+            a|A) start_app ;;
+            r|R) reset_lab ;;
+            s|S) stop_all ;;
+            *)
+                if is_level "$choice"; then open_level "$choice"; else say "${R}Unbekannte Eingabe: $choice${N}"; fi ;;
+        esac
+    done
+}
+
+usage() { sed -n '2,11s/^# \{0,1\}//p' "$0"; }
+
+[ -f "$LEVELS_FILE" ] || die "Lab-Dateien nicht gefunden in $APP_HOME (WEBSEC_HOME prüfen)."
+command -v curl >/dev/null 2>&1 || die "curl fehlt."
+
+case "${1:-}" in
+    "")            if [ -t 0 ]; then menu; else list_levels; fi ;;
+    list)          list_levels ;;
+    start)         if [ -n "${2:-}" ]; then open_level "$2"; else start_lab; say "Lab: $(lab_url)"; open_url "$(lab_url)"; fi ;;
+    check)         [ $# -eq 3 ] || die "Aufruf: websec check LEVEL 'FLAG{…}'"; check_flag "$2" "$3" ;;
+    app)           start_app ;;
+    status)        status ;;
+    reset)         reset_lab ;;
+    stop)          stop_all ;;
+    -V|--version)  say "websec $VERSION" ;;
+    -h|--help)     usage ;;
+    *)             usage >&2; exit 2 ;;
+esac

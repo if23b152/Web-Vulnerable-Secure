@@ -1,1 +1,4 @@
 *.sh text eol=lf
+websec text eol=lf
+labs/public/levels.txt text eol=lf
+VERSION text eol=lf

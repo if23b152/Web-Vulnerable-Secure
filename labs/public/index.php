@@ -34,5 +34,5 @@ lab_header('Übersicht');
   </section>
 <?php endforeach; ?>
 
-<p class="muted">Weitere Level folgen. Tipps stehen in jedem Level unten auf der Seite.</p>
+<p class="muted">Tipps stehen in jedem Level unten auf der Seite. Im Terminal geht alles auch mit <code>websec</code>.</p>
 <?php lab_footer();
