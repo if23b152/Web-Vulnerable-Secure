@@ -21,7 +21,7 @@ jobs:
         run: |
           DIR=websec-$VERSION
           mkdir "$DIR"
-          cp -R websec install.sh VERSION docker-compose.yml Dockerfile php.ini .env.example README.md src database labs "$DIR/"
+          cp -R websec install.sh VERSION LICENSE docker-compose.yml Dockerfile php.ini .env.example README.md src database labs "$DIR/"
           tar czf "$DIR.tar.gz" "$DIR"
           sha256sum "$DIR.tar.gz" > "$DIR.tar.gz.sha256"
       - name: Install from the package and play through

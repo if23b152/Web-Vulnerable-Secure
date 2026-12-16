@@ -11,7 +11,7 @@ LIB_DIR=$HOME/.local/lib/$APP
 BIN_DIR=$HOME/.local/bin
 BIN=$BIN_DIR/$APP
 HERE=$(cd "$(dirname "$0")" && pwd)
-FILES="websec VERSION docker-compose.yml Dockerfile php.ini .env.example README.md src database labs"
+FILES="websec VERSION LICENSE docker-compose.yml Dockerfile php.ini .env.example README.md src database labs"
 
 say() { printf '%s\n' "$*"; }
 
