@@ -153,23 +153,68 @@ Schema: [`database/init.sql`](database/init.sql)
 
 Neben der abgesicherten App gibt es ein Übungs-Lab mit **absichtlich verwundbaren** Leveln. Jedes Level versteckt eine Flag (`FLAG{…}`), die man nur über die Lücke bekommt. Die Level werden schwerer.
 
+| Level | Name | Schwierigkeit |
+|---|---|---|
+| 1 | Das Notizbrett | leicht |
+| 2 | Der Mitgliederbereich | mittel |
+
+### Im Terminal spielen: `websec`
+
+Voraussetzung: Linux, macOS oder WSL mit **Docker** (inkl. Compose) und `curl`.
+
+```bash
+# aus dem Projektordner, ohne Installation
+./websec
+
+# oder installieren – dann geht websec von überall
+./install.sh
+websec
+```
+
+Fertige Pakete gibt es unter [Releases](https://github.com/if23b152/Web-Vulnerable-Secure/releases): entpacken, `./install.sh`, `websec`.
+
+`websec` ohne Argumente öffnet ein Menü: Level-Nummer eingeben, das Lab startet im Hintergrund und das Level geht im Browser auf. Dort steht das Ziel, unten auf der Seite gibt es Tipps.
+
+```text
+WebSec Hacking-Lab 0.1.0 – absichtlich verwundbar, nur lokal
+
+   1) Das Notizbrett           leicht   ✓ gelöst
+   2) Der Mitgliederbereich    mittel
+
+  1-2 Level öffnen   f Flag prüfen   a SecureMail-App   r neue Flags   s stoppen   q beenden
+```
+
+| Befehl | Was passiert |
+|---|---|
+| `websec` | Menü |
+| `websec list` | alle Level mit Fortschritt |
+| `websec start 2` | Lab starten und Level 2 im Browser öffnen |
+| `websec check 2 'FLAG{…}'` | Flag prüfen, gelöste Level werden gemerkt |
+| `websec status` | läuft das Lab / die App, wie viele Level gelöst |
+| `websec reset` | Lab neu aufsetzen – neue Flags, der Fortschritt bleibt |
+| `websec app` | die abgesicherte SecureMail-App starten |
+| `websec stop` | alles stoppen |
+
+Beim ersten Start legt `websec` eine `.env` mit zufälligen Datenbank-Passwörtern an. Der Fortschritt liegt in `~/.local/share/websec/solved`. `./install.sh --uninstall` entfernt Programm, Container und Daten der Demo-App, der Fortschritt bleibt. Ohne Browser (z. B. per SSH): `WEBSEC_NO_BROWSER=1 websec`.
+
+### Ohne websec
+
 ```bash
 docker compose --profile lab up -d --build lab
 ```
 
-Danach **http://localhost:8088** öffnen (anderer Port: `LAB_PORT` in der `.env`).
+Danach **http://localhost:8088** öffnen (anderer Port: `LAB_PORT` in der `.env`). Flags lassen sich dann auf der Übersichtsseite prüfen.
 
-| Level | Name | Schwierigkeit |
-|---|---|---|
-| 1 | Das Notizbrett | leicht |
+### Sicherheit des Labs
 
 - Das Lab läuft in einem eigenen Container ohne Zugriff auf Datenbank und Uploads der App und ist nur an `127.0.0.1` gebunden. **Nie öffentlich erreichbar machen.**
 - Jedes Level hat eine eigene Datenbank mit zufälliger Flag. Die Flags stehen in keiner Datei, ein neuer Container erzeugt neue.
-- Tipps und Lösung sind in jedem Level aufklappbar. [`tests/lab.sh`](tests/lab.sh) enthält ebenfalls die Lösungen.
+- Tipps und Lösung sind in jedem Level aufklappbar. [`tests/lab.sh`](tests/lab.sh) und [`tests/cli.sh`](tests/cli.sh) enthalten ebenfalls die Lösungen.
+- Neue Level: eine Zeile in [`labs/public/levels.txt`](labs/public/levels.txt), ein Ordner `labs/public/levelN/` und die Daten in `lab_seed()` in [`labs/public/lib.php`](labs/public/lib.php). Menü und Übersichtsseite lesen beide die Liste.
 
 ## Tests
 
-[`tests/smoke.sh`](tests/smoke.sh) prüft die Schutzmaßnahmen gegen eine laufende Instanz: Header und Cookie-Flags, gesperrte Pfade, CSRF, Escaping, Upload-Prüfung, Download-Berechtigung, Logout und Brute-Force-Sperre. Die CI startet dafür den kompletten Stack. Zusätzlich prüft [`tests/lab.sh`](tests/lab.sh), dass jedes Lab-Level lösbar ist, die gewollten Lücken also noch existieren.
+[`tests/smoke.sh`](tests/smoke.sh) prüft die Schutzmaßnahmen gegen eine laufende Instanz: Header und Cookie-Flags, gesperrte Pfade, CSRF, Escaping, Upload-Prüfung, Download-Berechtigung, Logout und Brute-Force-Sperre. Die CI startet dafür den kompletten Stack. Zusätzlich prüft [`tests/lab.sh`](tests/lab.sh), dass jedes Lab-Level lösbar ist, die gewollten Lücken also noch existieren, und [`tests/cli.sh`](tests/cli.sh) installiert `websec` in ein frisches Home-Verzeichnis und spielt das Lab einmal über das Terminal durch.
 
 ```bash
 docker compose up -d --build
@@ -188,7 +233,12 @@ Der Test legt Benutzer mit Zufallsnamen an und löst die Login-Sperre aus. Danac
 ├── database/init.sql        Datenbankschema
 ├── tests/smoke.sh           Sicherheits-Smoke-Test gegen den laufenden Stack
 ├── tests/lab.sh             prüft, dass die Lab-Level lösbar sind (enthält Lösungen)
+├── tests/cli.sh             installiert websec und spielt das Lab durch (enthält Lösungen)
+├── websec                   Terminal-Programm: Menü, Level starten, Flags prüfen
+├── install.sh               installiert websec für den aktuellen Benutzer
+├── VERSION                  Versionsnummer für websec und die Releases
 ├── labs/                    Hacking-Lab: absichtlich verwundbare Level (eigener Container)
+│   └── public/levels.txt    Liste der Level (für Lab und websec)
 ├── src/
 │   ├── index.php            Startseite / Posteingang
 │   ├── login.php, signUp.php, logout.php
