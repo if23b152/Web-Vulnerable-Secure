@@ -1,0 +1,39 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tag matches VERSION
+        run: |
+          VERSION=$(cat VERSION)
+          test "v$VERSION" = "$GITHUB_REF_NAME" || { echo "tag $GITHUB_REF_NAME, VERSION $VERSION"; exit 1; }
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+      - name: Package
+        run: |
+          DIR=websec-$VERSION
+          mkdir "$DIR"
+          cp -R websec install.sh VERSION docker-compose.yml Dockerfile php.ini .env.example README.md src database labs "$DIR/"
+          tar czf "$DIR.tar.gz" "$DIR"
+          sha256sum "$DIR.tar.gz" > "$DIR.tar.gz.sha256"
+      - name: Install from the package and play through
+        run: |
+          tar xzf "websec-$VERSION.tar.gz" -C "$RUNNER_TEMP"
+          cp -R tests "$RUNNER_TEMP/websec-$VERSION/"
+          bash "$RUNNER_TEMP/websec-$VERSION/tests/cli.sh"
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          PRE=""
+          case "$VERSION" in 0.*) PRE="--prerelease" ;; esac
+          gh release create "$GITHUB_REF_NAME" $PRE --notes-file "docs/releases/$VERSION.md" --title "websec $VERSION" \
+            "websec-$VERSION.tar.gz" "websec-$VERSION.tar.gz.sha256"
