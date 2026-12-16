@@ -10,6 +10,7 @@
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
 ![Security](https://img.shields.io/badge/Fokus-OWASP%20Top%2010-black)
 [![CI](https://github.com/if23b152/Web-Vulnerable-Secure/actions/workflows/ci.yml/badge.svg)](https://github.com/if23b152/Web-Vulnerable-Secure/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 
 </div>
 
@@ -29,6 +30,7 @@ Benutzer können sich registrieren, einloggen, E-Mails an andere Benutzer schick
 - [Tests](#tests)
 - [Projektstruktur](#projektstruktur)
 - [Hinweise für Tester](#hinweise-für-tester)
+- [Lizenz](#lizenz)
 
 ## Features
 
@@ -263,3 +265,7 @@ Der Test legt Benutzer mit Zufallsnamen an und löst die Login-Sperre aus. Danac
   - Ohne HTTPS-Proxy wird das Session-Cookie ohne `Secure`-Flag gesetzt.
 
 Viel Spaß beim Hacken! 🛡️
+
+## Lizenz
+
+[MIT](LICENSE). Das Hacking-Lab ist **absichtlich verwundbar** – den Code der Level nicht in echten Anwendungen verwenden und das Lab nie öffentlich erreichbar machen.
