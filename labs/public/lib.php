@@ -6,15 +6,21 @@ session_start();
 
 const LAB_DIR = '/var/lab';
 
-// Alle Level. Neue Level hier eintragen und in lab_seed() ihre Daten anlegen.
-const LEVELS = [
-    1 => [
-        'title'      => 'Das Notizbrett',
-        'path'       => '/level1/',
-        'difficulty' => 'leicht',
-        'goal'       => 'Lies die privaten Notizen des Benutzers admin.',
-    ],
-];
+// Alle Level stehen in levels.txt (eine Zeile pro Level). Die Datei liest auch das
+// Terminal-Programm websec, so gibt es die Liste nur an einer Stelle.
+function lab_levels(): array {
+    $levels = [];
+    foreach (file(__DIR__ . '/levels.txt', FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line) {
+        $line = rtrim($line, "\r");
+        if ($line === '' || $line[0] === '#') {
+            continue;
+        }
+        [$n, $title, $difficulty, $path, $goal] = explode('|', $line, 5);
+        $levels[(int)$n] = ['title' => $title, 'difficulty' => $difficulty, 'path' => $path, 'goal' => $goal];
+    }
+    return $levels;
+}
+define('LEVELS', lab_levels());
 
 // Jedes Level hat eine eigene SQLite-Datei. So kann eine Lücke in einem Level
 // nicht die Flags der anderen Level verraten.
@@ -50,6 +56,12 @@ function lab_seed(int $level, PDO $db): void {
             $n->execute([1, 'Server-Wartung am Freitag nicht vergessen.']);
             $n->execute([1, 'Geheimer Schlüssel: ' . lab_flag(1, $db)]);
             $n->execute([2, 'Willkommen! Als Gast siehst du nur deine eigenen Notizen.']);
+            break;
+        case 2:
+            $db->exec('CREATE TABLE users (id INTEGER PRIMARY KEY, username TEXT UNIQUE, password TEXT, is_admin INTEGER)');
+            $u = $db->prepare('INSERT INTO users (id, username, password, is_admin) VALUES (?, ?, ?, ?)');
+            $u->execute([1, 'admin', bin2hex(random_bytes(16)), 1]); // nicht erratbar
+            $u->execute([2, 'gast', 'gast', 0]);
             break;
     }
 }
