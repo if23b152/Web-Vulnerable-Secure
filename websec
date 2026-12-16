@@ -67,8 +67,8 @@ compose() {
 http_ok() { [ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 3 "$1" || true)" = 200 ]; }
 
 wait_for() { # URL NAME
-    local i
-    for i in $(seq 1 60); do
+    local _
+    for _ in $(seq 1 60); do
         http_ok "$1" && return 0
         sleep 1
     done
@@ -121,8 +121,8 @@ mark_solved() {
 }
 
 list_levels() {
-    local n title diff path goal mark
-    while IFS='|' read -r n title diff path goal; do
+    local n title diff mark
+    while IFS='|' read -r n title diff _ _; do
         if is_solved "$n"; then mark="${G}✓ gelöst${N}"; else mark=""; fi
         printf '  %s%2s)%s %-24s %s%-7s%s %s\n' "$B" "$n" "$N" "$title" "$D" "$diff" "$N" "$mark"
     done < <(levels)

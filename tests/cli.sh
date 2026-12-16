@@ -2,6 +2,8 @@
 # Installiert websec in ein frisches Home-Verzeichnis und spielt das Lab einmal über das
 # Terminal-Programm durch. Braucht Docker. ENTHÄLT DIE LÖSUNGEN – vor dem Spielen nicht lesen.
 # Aufruf: tests/cli.sh
+# ok() gibt immer 0 zurück, "A && ok || bad" ist hier also ein sicheres if/else
+# shellcheck disable=SC2015,SC2329
 set -u
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)

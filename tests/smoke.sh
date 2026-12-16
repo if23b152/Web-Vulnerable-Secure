@@ -35,7 +35,7 @@ login() { # jar user password
 echo "Smoke-Test gegen $BASE"
 
 # Auf Apache warten (Container läuft evtl. schon, nimmt aber noch keine Requests an)
-for i in $(seq 1 30); do
+for _ in $(seq 1 30); do
     [ "$(status "$BASE/login.php")" = 200 ] && break
     sleep 1
 done
@@ -110,7 +110,7 @@ check "nach Logout kein Zugriff" "$(status -b "$A" "$BASE/compose.php")" 302
 
 echo "Brute-Force-Schutz"
 J="$WORK/bf"
-for i in 1 2 3 4 5; do login "$J" "${RUN}c" 'falschesPasswort1' > /dev/null; done
+for _ in 1 2 3 4 5; do login "$J" "${RUN}c" 'falschesPasswort1' > /dev/null; done
 loc=$(login "$J" "${RUN}c" "$PASS")
 if [ "${loc##*/}" = "login.php" ]; then ok "nach 5 Fehlversuchen gesperrt, auch mit richtigem Passwort"
 else bad "Login trotz Sperre möglich"; fi

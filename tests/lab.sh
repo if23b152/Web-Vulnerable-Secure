@@ -13,7 +13,7 @@ fails=0
 ok()  { echo "  ok   $1"; }
 bad() { echo "  FAIL $1"; fails=$((fails + 1)); }
 
-for i in $(seq 1 30); do
+for _ in $(seq 1 30); do
     [ "$(curl -s -o /dev/null -w '%{http_code}' "$BASE/")" = 200 ] && break
     sleep 1
 done
