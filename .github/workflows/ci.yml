@@ -14,7 +14,9 @@ jobs:
         with:
           php-version: '8.2'
       - name: PHP syntax check
-        run: find src -name '*.php' -print0 | xargs -0 -n1 php -l
+        run: find src labs -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: Shell scripts
+        run: shellcheck websec install.sh tests/*.sh
       - name: Validate docker compose
         run: cp .env.example .env && docker compose config --quiet
 
@@ -53,3 +55,14 @@ jobs:
       - name: Stop lab
         if: always()
         run: docker compose --profile lab down
+
+  install:
+    runs-on: ubuntu-latest
+    needs: lint
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install and play through websec
+        run: bash tests/cli.sh
+      - name: Logs on failure
+        if: failure()
+        run: docker logs websec_lab || true
