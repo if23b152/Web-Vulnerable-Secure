@@ -159,6 +159,7 @@ Neben der abgesicherten App gibt es ein Übungs-Lab mit **absichtlich verwundbar
 |---|---|---|
 | 1 | Das Notizbrett | leicht |
 | 2 | Der Mitgliederbereich | mittel |
+| 3 | Das Dokumentenarchiv | schwer |
 
 ### Im Terminal spielen: `websec`
 
@@ -178,12 +179,13 @@ Fertige Pakete gibt es unter [Releases](https://github.com/if23b152/Web-Vulnerab
 `websec` ohne Argumente öffnet ein Menü: Level-Nummer eingeben, das Lab startet im Hintergrund und das Level geht im Browser auf. Dort steht das Ziel, unten auf der Seite gibt es Tipps.
 
 ```text
-WebSec Hacking-Lab 0.1.0 – absichtlich verwundbar, nur lokal
+WebSec Hacking-Lab 0.2.0 – absichtlich verwundbar, nur lokal
 
    1) Das Notizbrett           leicht   ✓ gelöst
    2) Der Mitgliederbereich    mittel
+   3) Das Dokumentenarchiv     schwer
 
-  1-2 Level öffnen   f Flag prüfen   a SecureMail-App   r neue Flags   s stoppen   q beenden
+  1-3 Level öffnen   f Flag prüfen   a SecureMail-App   r neue Flags   s stoppen   q beenden
 ```
 
 | Befehl | Was passiert |
