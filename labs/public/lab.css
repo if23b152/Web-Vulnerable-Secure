@@ -24,3 +24,5 @@ form.login label { display:flex; flex-direction:column; gap:4px; }
 .notes li { margin:6px 0; }
 details { background:var(--card); border-radius:8px; padding:8px 14px; margin:8px 0; }
 summary { cursor:pointer; font-weight:600; }
+pre.file { background:#0b1222; border:1px solid #334155; border-radius:8px; padding:12px 14px; white-space:pre-wrap; overflow-wrap:anywhere; }
+ul.files a { color:var(--accent); }

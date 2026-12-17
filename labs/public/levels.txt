@@ -2,3 +2,4 @@
 # Wird vom Lab (lib.php) und vom Terminal-Programm (websec) gelesen.
 1|Das Notizbrett|leicht|/level1/|Lies die privaten Notizen des Benutzers admin.
 2|Der Mitgliederbereich|mittel|/level2/|Komm in den Admin-Bereich, ohne das Admin-Passwort zu kennen.
+3|Das Dokumentenarchiv|schwer|/level3/|Lies die Datei mit den Zugangsdaten aus dem internen Ordner.

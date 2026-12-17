@@ -63,6 +63,26 @@ function lab_seed(int $level, PDO $db): void {
             $u->execute([1, 'admin', bin2hex(random_bytes(16)), 1]); // nicht erratbar
             $u->execute([2, 'gast', 'gast', 0]);
             break;
+        case 3:
+            // Dokumentenarchiv: öffentliche Dateien und ein interner Ordner daneben
+            $dir = LAB_DIR . '/level3';
+            foreach (['oeffentlich', 'intern'] as $sub) {
+                if (!is_dir("$dir/$sub")) {
+                    mkdir("$dir/$sub", 0700, true);
+                }
+            }
+            file_put_contents("$dir/oeffentlich/liesmich.txt",
+                "Willkommen im Dokumentenarchiv.\n\n"
+                . "Hinweis der IT: Die internen Dokumente liegen jetzt NICHT mehr hier,\n"
+                . "sondern im Ordner intern/ direkt neben diesem Ordner.\n"
+                . "Die Zugangsdaten stehen dort in zugangsdaten.txt.\n");
+            file_put_contents("$dir/oeffentlich/oeffnungszeiten.txt",
+                "Mo-Fr 8-16 Uhr\nSa, So und an Feiertagen geschlossen.\n");
+            file_put_contents("$dir/oeffentlich/preisliste.txt",
+                "Kopie A4: 0,10 EUR\nKopie A3: 0,20 EUR\nScan: kostenlos\n");
+            file_put_contents("$dir/intern/zugangsdaten.txt",
+                "NUR INTERN\n\nArchiv-Server: archiv01\nTresor-Code: " . lab_flag(3, $db) . "\n");
+            break;
     }
 }
 
