@@ -1,14 +1,9 @@
 FROM php:8.2-apache
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
-      libzip-dev unzip less \
-  && rm -rf /var/lib/apt/lists/*
+# pdo_mysql für die Datenbank; fileinfo (Upload-Prüfung) ist im Image schon enthalten
+RUN docker-php-ext-install pdo_mysql
 
-RUN docker-php-ext-install pdo pdo_mysql
-
-RUN docker-php-ext-install fileinfo || true
-
-RUN a2enmod rewrite headers
+RUN a2enmod headers
 
 # Server-Version nicht preisgeben, Directory-Listing aus, .htaccess erlauben
 RUN { \
