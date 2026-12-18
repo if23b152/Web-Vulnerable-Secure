@@ -107,6 +107,10 @@ check "GET-Logout wird ignoriert" "$(status -b "$A" "$BASE/logout.php")" 302
 check "noch eingeloggt nach GET-Logout" "$(status -b "$A" "$BASE/compose.php")" 200
 curl -s -o /dev/null -b "$A" -c "$A" --data-urlencode "csrf=$t" "$BASE/logout.php"
 check "nach Logout kein Zugriff" "$(status -b "$A" "$BASE/compose.php")" 302
+if grep -q 'Du wurdest abgemeldet' <<<"$(curl -s "$BASE/login.php?loggedout=1")"; then
+    ok "Login-Seite meldet den Logout"; else bad "kein Hinweis nach Logout"; fi
+if grep -q 'Sitzung ist abgelaufen' <<<"$(curl -s "$BASE/login.php?session=expired")"; then
+    ok "Login-Seite meldet abgelaufene Session"; else bad "kein Hinweis bei abgelaufener Session"; fi
 
 echo "Brute-Force-Schutz"
 J="$WORK/bf"
