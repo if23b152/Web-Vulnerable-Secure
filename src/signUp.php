@@ -4,14 +4,15 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Sign Up</title>
+  <title>Registrieren – SecureMail</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<h1>Registrieren</h1>
 <form action="./db_queries/signUpUser.php" method="post">
   <?= csrf_field() ?>
   <label>
-    Username:<br>
+    Benutzername:<br>
     <input type="text" name="username" required minlength="3" maxlength="32"
            pattern="[A-Za-z0-9_.\-]{3,32}"
            title="3-32 Zeichen: Buchstaben, Zahlen, _ . -">
@@ -36,7 +37,7 @@
     <small>Format: name@domain.tld (z. B. max.mustermann@example.com)</small>
   </label><br><br>
 
-  <button type="submit">Sign Up</button>
+  <button type="submit">Registrieren</button>
 </form>
 
 <a href="index.php">Zurück</a>

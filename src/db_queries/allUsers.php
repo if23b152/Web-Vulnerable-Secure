@@ -9,9 +9,11 @@ $stmt->execute();
 $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 if ($rows) {
+    echo '<ul>';
     foreach ($rows as $row) {
-        echo 'username: ' . e($row['username']) . '<br>';
+        echo '<li>' . e($row['username']) . '</li>';
     }
+    echo '</ul>';
 } else {
-    echo '0 results';
+    echo '<p>Noch keine Benutzer.</p>';
 }

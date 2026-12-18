@@ -10,7 +10,7 @@ $old   = $_SESSION['old']   ?? [];  unset($_SESSION['old']);
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>E-Mail verfassen</title>
+  <title>E-Mail verfassen – SecureMail</title>
     <link rel="stylesheet" href="style.css">
 
   <style>
@@ -32,7 +32,7 @@ $old   = $_SESSION['old']   ?? [];  unset($_SESSION['old']);
   <form action="send_email.php" method="post" enctype="multipart/form-data" novalidate>
   <?= csrf_field() ?>
 
-  <label>Empfänger (Username)</label>
+  <label>Empfänger (Benutzername)</label>
   <input type="text" name="to" required value="<?= htmlspecialchars($old['to'] ?? '') ?>">
 
   <label>Betreff</label>
@@ -48,7 +48,7 @@ $old   = $_SESSION['old']   ?? [];  unset($_SESSION['old']);
   <a href="index.php">Zurück</a>
 </form>
 
-  <h3>List aller möglichen Empfänger:</h3>
+  <h3>Alle möglichen Empfänger</h3>
   <?php
     include './db_queries/allUsers.php';
   ?>

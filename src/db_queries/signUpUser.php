@@ -29,9 +29,9 @@ $email = trim((string)($_POST['email'] ?? ''));
 $errors = [];
 
 if ($username === '') {
-    $errors[] = 'Username ist erforderlich.';
+    $errors[] = 'Benutzername ist erforderlich.';
 } elseif (!preg_match('/^[A-Za-z0-9_.-]{3,32}$/', $username)) {
-    $errors[] = 'Username: 3-32 Zeichen, nur Buchstaben, Zahlen, "_", "." und "-".';
+    $errors[] = 'Benutzername: 3-32 Zeichen, nur Buchstaben, Zahlen, "_", "." und "-".';
 }
 
 if ($password === '') {

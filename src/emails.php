@@ -29,7 +29,7 @@ if (!empty($emails)) {
 <h2>Deine Nachrichten</h2>
 
 <?php if (empty($emails)): ?>
-  <p>Du hast noch keine Emails in der Inbox!</p>
+  <p>Dein Posteingang ist leer.</p>
 <?php else: ?>
   <ul>
     <?php foreach ($emails as $mail): ?>
