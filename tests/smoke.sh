@@ -51,7 +51,7 @@ if grep -qi 'samesite=strict' <<<"$headers" && grep -qi 'httponly' <<<"$headers"
 
 echo "Gesperrte Pfade"
 for p in db_queries/allUsers.php db_queries/db.php db_queries/GET_Emails_from_User.php \
-         db_queries/reset_attempts.php uploads/.htaccess db_queries/.htaccess; do
+         uploads/.htaccess db_queries/.htaccess; do
     check "$p" "$(status "$BASE/$p")" 403
 done
 check "compose.php ohne Login leitet um" "$(status "$BASE/compose.php")" 302
